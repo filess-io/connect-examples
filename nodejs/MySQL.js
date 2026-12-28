@@ -1,24 +1,32 @@
-var mysql = require("mysql");
+const mysql = require("mysql2/promise");
 
-var hostname = "<$hostname>";
-var database = "<$database>";
-var port = "<$port>";
-var username = "<$user>";
-var password = "<$password>";
+async function main() {
+  const password = process.env.FILESS_DB_PASSWORD;
+  if (!password) {
+    console.error("Set FILESS_DB_PASSWORD before running this example.");
+    process.exitCode = 1;
+    return;
+  }
 
-var con = mysql.createConnection({
-  host: hostname,
-  user: username,
-  password,
-  database,
-  port,
-});
+  const connection = await mysql.createConnection({
+    host: "<$hostname>",
+    port: Number("<$port>"),
+    user: "<$user>",
+    database: "<$database>",
+    password,
+    ssl: { rejectUnauthorized: true, verifyIdentity: true },
+    connectTimeout: 10000,
+  });
 
-con.connect(function (err) {
-  if (err) throw err;
-  console.log("Connected!");
-});
+  try {
+    const [rows] = await connection.query("SELECT DATABASE() AS db");
+    console.log("Connected to", rows[0].db);
+  } finally {
+    await connection.end();
+  }
+}
 
-con.query("SELECT 1+1").on("result", function (row) {
-  console.log(row);
+main().catch((error) => {
+  console.error("MySQL check failed (%s). Check the connection details.", error.code ?? "unknown");
+  process.exitCode = 1;
 });
